@@ -20,7 +20,7 @@ st.set_page_config(
 )
 
 st.title("📰 Fake News Detection using Machine Learning")
-st.markdown("### Passive Aggressive Classifier + TF-IDF (GeeksforGeeks Style)")
+st.markdown("### Passive Aggressive Classifier + TF-IDF")
 
 # --------------------------------------------------
 # TEXT PREPROCESSING

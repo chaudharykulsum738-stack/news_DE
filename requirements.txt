@@ -1,4 +1,5 @@
 streamlit
+numpy<2
 pandas
-scikit-learn
 matplotlib
+scikit-learn>=1.5.0

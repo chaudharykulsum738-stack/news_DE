@@ -52,7 +52,7 @@ st.sidebar.info(
 )
 
 # --------------------------------------------------
-# SAMPLE DATASET
+# SAMPLE DATASET  (FIX 1: larger, so the split is meaningful)
 # --------------------------------------------------
 if uploaded_file is None:
 
@@ -60,19 +60,31 @@ if uploaded_file is None:
 
     data = {
         "text":[
-            "Government launches new education policy for schools.",
-            "Scientists discover water on Mars after latest mission.",
-            "India wins cricket world cup after thrilling final.",
+            "Government launches new education policy for schools across the country.",
+            "Scientists discover water on Mars after latest space mission.",
+            "India wins cricket world cup after thrilling final match.",
             "Researchers develop a new vaccine for flu virus.",
-            "ISRO successfully launches communication satellite.",
-            "Actor is actually an alien living on Earth.",
-            "Miracle fruit cures cancer in one day.",
+            "ISRO successfully launches communication satellite into orbit.",
+            "Stock market reaches record high after strong economic data.",
+            "New highway project announced to connect major cities.",
+            "Doctors recommend regular exercise for a healthy heart.",
+            "University researchers publish study on renewable energy.",
+            "National team qualifies for world championship final round.",
+            "Actor is actually an alien living on Earth says viral post.",
+            "Miracle fruit cures cancer in one day claims website.",
             "Free money available for everyone click here now.",
             "Earth will disappear tomorrow according to viral post.",
-            "NASA confirms dinosaurs are alive on the moon."
+            "NASA confirms dinosaurs are alive on the moon.",
+            "Secret ingredient in water turns people into zombies overnight.",
+            "Famous celebrity died five times this year rumours claim.",
+            "You won a lottery you never entered claim your prize.",
+            "Scientists hide the truth that the earth is flat.",
+            "Eating chocolate every day makes you live forever."
         ],
         "label":[
             "REAL","REAL","REAL","REAL","REAL",
+            "REAL","REAL","REAL","REAL","REAL",
+            "FAKE","FAKE","FAKE","FAKE","FAKE",
             "FAKE","FAKE","FAKE","FAKE","FAKE"
         ]
     }
@@ -83,10 +95,27 @@ else:
     df = pd.read_csv(uploaded_file)
 
 # --------------------------------------------------
-# VALIDATION
+# VALIDATION  (FIX 2: drop NaN / empty rows, normalize labels)
 # --------------------------------------------------
 if "text" not in df.columns or "label" not in df.columns:
     st.error("Dataset must contain 'text' and 'label' columns.")
+    st.stop()
+
+# FIX 2a: remove rows with missing or empty text
+df = df.dropna(subset=["text", "label"])
+df = df[df["text"].astype(str).str.strip() != ""]
+df = df.reset_index(drop=True)
+
+# FIX 2b: normalize labels so lowercase / "True"/"False" etc. still work
+label_map = {
+    "real": "REAL", "true": "REAL", "1": "REAL", "genuine": "REAL",
+    "fake": "FAKE", "false": "FAKE", "0": "FAKE"
+}
+df["label"] = df["label"].astype(str).str.strip().str.lower().map(label_map)
+
+if df["label"].isna().any():
+    bad = df[df["label"].isna()]["label"]
+    st.error("Labels must be FAKE or REAL. Found unrecognised values.")
     st.stop()
 
 # Clean text
@@ -118,7 +147,8 @@ st.subheader("📉 News Distribution")
 count = df["label"].value_counts()
 
 fig,ax = plt.subplots(figsize=(5,4))
-ax.bar(count.index,count.values,color=["green","red"])
+colors = ["green" if lbl == "REAL" else "red" for lbl in count.index]
+ax.bar(count.index,count.values,color=colors)
 ax.set_xlabel("News Type")
 ax.set_ylabel("Number of Articles")
 ax.set_title("Fake vs Real News")
@@ -130,8 +160,9 @@ st.pyplot(fig)
 X = df["text"]
 Y = df["label"]
 
+# FIX 3: stratify so both classes appear in train and test
 x_train,x_test,y_train,y_test = train_test_split(
-    X,Y,test_size=0.25,random_state=7
+    X,Y,test_size=0.25,random_state=7,stratify=Y
 )
 
 vectorizer = TfidfVectorizer(
@@ -160,7 +191,8 @@ st.subheader("🤖 Model Performance")
 st.success(f"Accuracy : {accuracy*100:.2f}%")
 
 with st.expander("📄 Classification Report"):
-    st.text(classification_report(y_test,prediction))
+    # FIX 4: zero_division=0 removes the UndefinedMetricWarning
+    st.text(classification_report(y_test,prediction,zero_division=0))
 
 # --------------------------------------------------
 # CONFUSION MATRIX
